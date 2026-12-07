@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Romance House — Made to Celebrate, Given with Love.</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="po-announcement">
+    ✨ 100% Custom Made by Order (Tidak Ready Stock) • Pre-Order Minimal <strong data-po-days>H-3</strong> • Slot tercepat: <strong data-po-earliest>-</strong>
+  </div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="index.html" aria-label="Beranda Romance House">
+        <span class="brand-name">Romance House</span>
+        <span class="brand-tagline">Made to Celebrate, Given with Love.</span>
+      </a>
+
+      <button type="button" class="menu-toggle" data-menu-toggle aria-expanded="false" aria-label="Buka menu navigasi">
+        ☰
+      </button>
+
+      <nav aria-label="Navigasi Utama">
+        <ul class="nav-links" data-nav-links>
+          <li><a href="index.html" class="active">Home</a></li>
+          <li><a href="collection.html">Our Collection</a></li>
+          <li><a href="sweet-cakes.html">Sweet Cakes</a></li>
+          <li><a href="savory-cakes.html">Savory Cakes</a></li>
+          <li><a href="custom-guide.html">Custom Guide</a></li>
+          <li><a href="contact.html">Contact Us</a></li>
+        </ul>
+      </nav>
+
+      <div class="header-actions">
+        <a href="cart.html" class="cart-link" aria-label="Keranjang Belanja">
+          <span>Keranjang</span>
+          <span class="cart-badge" data-cart-count>0</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-parallax-stage">
+    <!-- Dekorasi Ambient Parallax Background -->
+    <div class="parallax-orb orb-1" data-parallax-speed="-0.18" aria-hidden="true"></div>
+    <div class="parallax-orb orb-2" data-parallax-speed="0.22" aria-hidden="true"></div>
+    <div class="parallax-orb orb-3" data-parallax-speed="-0.15" aria-hidden="true"></div>
+
+    <!-- 1. HERO SLIDER OTOMATIS DENGAN TRANSISI SMOOTH GSAP -->
+    <section class="home-hero-slider-section" aria-label="Sorotan Utama Romance House">
+      <div class="container">
+        <div class="home-showcase" id="rh-home-showcase" aria-roledescription="carousel" aria-label="Slider menu unggulan Romance House">
+          <div class="showcase-copy" aria-live="polite">
+            <span class="eyebrow" data-showcase-eyebrow>New • Signature Strawberry</span>
+            <h1 class="showcase-title" data-showcase-title>Sweetness kissed with fresh strawberries.</h1>
+            <p class="showcase-description" data-showcase-description>
+              Semua kue dibuat khusus berdasarkan pesanan (PO minimal H-3). Klik untuk melihat galeri preferensi gambar atau konsultasi desain lewat WhatsApp.
+            </p>
+            <div class="showcase-cta-group" data-showcase-cta>
+              <button type="button" class="btn btn-primary magnetic-btn" data-showcase-primary-btn>
+                Lihat 7 Preferensi Strawberry
+              </button>
+              <button type="button" class="btn btn-wa magnetic-btn" onclick="openWhatsAppConsultation()">
+                💬 Konsultasi WA
+              </button>
+            </div>
+          </div>
+
+          <div class="showcase-visual">
+            <div class="showcase-image-frame" data-parallax-media>
+              <img class="showcase-image" data-showcase-image src="images/Signature strawberry.jpg" alt="Pilihan kue Romance House" loading="eager" />
+              <span class="showcase-image-caption" data-showcase-caption>Romance House · Made with love</span>
+            </div>
+            <div class="showcase-controls">
+              <div class="showcase-dots-wrap">
+                <div class="showcase-dots" data-showcase-dots role="group" aria-label="Pilih slide"></div>
+                <div class="showcase-progress-track" aria-hidden="true">
+                  <div class="showcase-progress-fill" data-showcase-progress></div>
+                </div>
+              </div>
+              <div class="showcase-arrows">
+                <button type="button" class="showcase-arrow" data-showcase-prev aria-label="Slide sebelumnya">‹</button>
+                <button type="button" class="showcase-arrow" data-showcase-next aria-label="Slide berikutnya">›</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. MENU BERJALAN (SMOOTH RUNNING MENU SLIDER) -->
+    <section class="menu-marquee-section scroll-reveal" aria-label="Menu Berjalan Romance House">
+      <div class="container">
+        <div class="marquee-header-row">
+          <span class="marquee-label">🌸 Jelajahi Menu Pilihan (Klik untuk Lihat Preferensi Gambar)</span>
+          <a href="#featured-section" style="font-size: 0.82rem; font-weight: 600; color: var(--accent-pink-dark);">
+            Scroll ke Katalog ↓
+          </a>
+        </div>
+      </div>
+      <div class="marquee-viewport">
+        <div class="marquee-track" id="rh-menu-marquee-track"></div>
+      </div>
+    </section>
+
+    <!-- 3. STACKING CARDS SECTION (KARTU BERTUMPUK SAAT DI-SCROLL) -->
+    <section id="experience-stack-section" class="section stacking-section" aria-label="Keunggulan Romance House">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="eyebrow">The Romance House Experience</span>
+            <h2 class="section-title" data-word-reveal>Setiap kue punya cerita, dirayakan dengan penuh cinta.</h2>
+          </div>
+          <p class="section-subtitle">
+            Scroll ke bawah untuk melihat bagaimana kami menyiapkan kejutan manis dan gurih secara personal dari konsultasi hingga tiba di tangan orang tersayang.
+          </p>
+        </div>
+
+        <div class="stacking-cards-wrapper">
+          <!-- Card 1 -->
+          <article class="stack-card" style="--stack-index: 0;">
+            <div class="stack-card-inner">
+              <div class="stack-card-copy">
+                <span class="stack-step-badge">01 / 04 • Custom Made by Order</span>
+                <h3>100% Fresh &amp; Eksklusif (Pre-Order Minimal H-3)</h3>
+                <p>
+                  Kami tidak menyediakan kue ready stock agar setiap pesanan dibuat segar khusus untuk acaramu. Tersedia pula fitur pengiriman <strong>Dropshipper</strong> untuk mengirim kejutan langsung ke alamat penerima.
+                </p>
+                <div class="stack-card-actions">
+                  <button type="button" class="btn btn-wa btn-sm magnetic-btn" onclick="openWhatsAppConsultation()">💬 Cek Slot Tanggal H-3</button>
+                  <a href="custom-guide.html" class="btn btn-secondary btn-sm">Panduan Custom</a>
+                </div>
+              </div>
+              <div class="stack-card-media">
+                <img src="images/Signature strawberry 2.jpg" alt="Signature Strawberry Custom Cake" loading="lazy" />
+              </div>
+            </div>
+          </article>
+
+          <!-- Card 2 -->
+          <article class="stack-card" style="--stack-index: 1;">
+            <div class="stack-card-inner">
+              <div class="stack-card-copy">
+                <span class="stack-step-badge">02 / 04 • Galeri Preferensi Desain</span>
+                <h3>Pilih Referensi Model &amp; Konsultasi Personal</h3>
+                <p>
+                  Buka galeri variasi foto asli untuk <em>Signature Strawberry, Whole Cake, 2 Tier Cake,</em> hingga <em>Roll Cake</em>. Klik model favoritmu untuk langsung masuk ke keranjang atau diskusikan tema warna via WhatsApp.
+                </p>
+                <div class="stack-card-actions">
+                  <button type="button" class="btn btn-primary btn-sm magnetic-btn" onclick="openPreferenceGallery('sweet-two-tier-tirb')">🖼️ Buka Galeri 2 Tier Cake</button>
+                  <a href="contact.html" class="btn btn-secondary btn-sm">Form Konsultasi</a>
+                </div>
+              </div>
+              <div class="stack-card-media">
+                <img src="images/flower cake.jpg" alt="2 Tier Floral Cake Romance House" loading="lazy" />
+              </div>
+            </div>
+          </article>
+
+          <!-- Card 3 -->
+          <article class="stack-card" style="--stack-index: 2;">
+            <div class="stack-card-inner">
+              <div class="stack-card-copy">
+                <span class="stack-step-badge">03 / 04 • Sweet &amp; Savory Creations</span>
+                <h3>38 Pilihan Menu Manis, Mini Cake &amp; Kue Gurih</h3>
+                <p>
+                  Mulai dari <em>Signature Mini Cakes (7cm)</em> dengan 10 pilihan rasa dalam paket Gift Set cantik, hingga kreasi gurih unik seperti <em>Dimsum Cake</em> dan <em>Salted Egg Chicken Cake</em>.
+                </p>
+                <div class="stack-card-actions">
+                  <a href="sweet-cakes.html" class="btn btn-primary btn-sm magnetic-btn">Lihat Sweet Cakes</a>
+                  <a href="savory-cakes.html" class="btn btn-secondary btn-sm">Lihat Savory Cakes</a>
+                </div>
+              </div>
+              <div class="stack-card-media">
+                <img src="images/Gift set mini cake – set 9.jpg" alt="Gift Set Mini Cake Set 9" loading="lazy" />
+              </div>
+            </div>
+          </article>
+
+          <!-- Card 4 -->
+          <article class="stack-card" style="--stack-index: 3;">
+            <div class="stack-card-inner">
+              <div class="stack-card-copy">
+                <span class="stack-step-badge">04 / 04 • Checkout Praktis &amp; Nota Digital</span>
+                <h3>Pembayaran Barcode QRIS ShopeePay &amp; Nota Otomatis</h3>
+                <p>
+                  Lengkapi detail ucapan serta <em>Add Ons</em> (lilin, topper, transparent box) di keranjang, pindai Barcode QRIS ShopeePay, dan simpan Nota Pesanan digital (PDF / .TXT) dalam satu langkah.
+                </p>
+                <div class="stack-card-actions">
+                  <a href="cart.html" class="btn btn-primary btn-sm magnetic-btn">Buka Keranjang &amp; Checkout</a>
+                  <a href="custom-guide.html#panduan-ukuran" class="btn btn-secondary btn-sm">Perbandingan Ukuran</a>
+                </div>
+              </div>
+              <div class="stack-card-media">
+                <img src="images/whole cake 3.jpg" alt="Custom Whole Cake Romance House" loading="lazy" />
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. FEATURED COLLECTION (KATALOG BAWAH DENGAN SCROLLTRIGGER BATCH & WORD REVEAL) -->
+    <section id="featured-section" class="section section-blush">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="eyebrow">Featured Menu • PO Min. H-3</span>
+            <h2 class="section-title" data-word-reveal>Referensi Favorit Romance House</h2>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+            <a href="collection.html" class="btn btn-primary btn-sm magnetic-btn">Lihat Semua Koleksi</a>
+            <a href="custom-guide.html#panduan-ukuran" class="btn btn-secondary btn-sm">Panduan Ukuran</a>
+          </div>
+        </div>
+
+        <div class="photo-reference-note scroll-reveal">
+          <span>
+            <strong>Tips Memilih Desain:</strong> Pada <em>Signature Strawberry, Whole Cake, 2 Tier Cake,</em> dan <em>Roll Cake</em>, klik gambar atau tombol <strong>“Lihat Preferensi Gambar”</strong> untuk melihat beberapa pilihan model kuenya!
+          </span>
+          <button type="button" class="btn btn-wa btn-sm magnetic-btn" onclick="openWhatsAppConsultation()">💬 Konsultasi Desain WA</button>
+        </div>
+
+        <div class="products-grid" id="home-featured-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="rh-modal" id="rh-welcome-modal" hidden>
+    <div class="rh-modal-backdrop" data-modal-close></div>
+    <section class="rh-modal-panel" role="dialog" aria-modal="true" aria-labelledby="rh-modal-title" aria-describedby="rh-modal-description" tabindex="-1">
+      <button type="button" class="rh-modal-close" data-modal-close aria-label="Tutup pop-up">×</button>
+      <span class="eyebrow">A warm welcome • PO Min. H-3</span>
+      <h2 id="rh-modal-title">A little moment, a lot of love.</h2>
+      <p id="rh-modal-description">Sedang menyiapkan perayaan spesial? Lihat preferensi gambar Sweet &amp; Savory Cake kami, konsultasikan desain impianmu lewat WhatsApp, lalu checkout di website.</p>
+      <div class="rh-modal-actions">
+        <button type="button" class="btn btn-wa" onclick="openWhatsAppConsultation()">💬 Konsultasi Desain WA</button>
+        <a href="collection.html" class="btn btn-primary">Lihat Referensi</a>
+      </div>
+      <p class="rh-modal-footnote">Made to Celebrate, Given with Love.</p>
+    </section>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <div class="brand-name footer-brand">Romance House</div>
+          <p class="footer-desc">
+            “Made to Celebrate, Given with Love.” Bakery spesialis custom birthday cake (Pre-Order minimal H-3) dengan pilihan Sweet &amp; Savory serta pembayaran Barcode QRIS (ShopeePay) &amp; WhatsApp.
+          </p>
+        </div>
+
+        <div>
+          <h3 class="footer-heading">Jelajahi Halaman</h3>
+          <ul class="footer-links">
+            <li><a href="index.html">Home</a></li>
+            <li><a href="collection.html">Our Collection</a></li>
+            <li><a href="sweet-cakes.html">Sweet Cakes</a></li>
+            <li><a href="savory-cakes.html">Savory Cakes</a></li>
+            <li><a href="custom-guide.html">Custom Guide</a></li>
+            <li><a href="contact.html">Contact Us</a></li>
+            <li><a href="cart.html">Keranjang &amp; Checkout</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h3 class="footer-heading">Ketentuan &amp; Layanan</h3>
+          <ul class="footer-links">
+            <li>• Sistem Made by Order (Minimal PO H-3)</li>
+            <li>• Disarankan konsultasi desain via WA sebelum checkout</li>
+            <li><a href="custom-guide.html#panduan-ukuran">Panduan Ukuran &amp; Gift Set</a></li>
+            <li><a href="cart.html">Checkout &amp; Nota Pembayaran</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>© 2026 Romance House. All rights reserved.</span>
+        <span>Made to Celebrate, Given with Love.</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- GSAP 3 + ScrollTrigger CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+
+  <script src="js/config-toko.js"></script>
+  <script src="js/data-produk.js"></script>
+  <script src="js/cart-checkout.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

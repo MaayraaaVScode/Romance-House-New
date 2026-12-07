@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Keranjang & Checkout — Romance House</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/checkout-invoice.css" />
+</head>
+<body>
+  <div class="po-announcement">
+    ✨ 100% Custom Made by Order (Tidak Ready Stock) • Pre-Order Minimal <strong data-po-days>H-3</strong> • Slot tercepat: <strong data-po-earliest>-</strong>
+  </div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="index.html" aria-label="Beranda Romance House">
+        <span class="brand-name">Romance House</span>
+        <span class="brand-tagline">Made to Celebrate, Given with Love.</span>
+      </a>
+
+      <button type="button" class="menu-toggle" data-menu-toggle aria-expanded="false" aria-label="Buka menu navigasi">
+        ☰
+      </button>
+
+      <nav aria-label="Navigasi Utama">
+        <ul class="nav-links" data-nav-links>
+          <li><a href="index.html">Home</a></li>
+          <li><a href="collection.html">Our Collection</a></li>
+          <li><a href="sweet-cakes.html">Sweet Cakes</a></li>
+          <li><a href="savory-cakes.html">Savory Cakes</a></li>
+          <li><a href="custom-guide.html">Custom Guide</a></li>
+          <li><a href="contact.html">Contact Us</a></li>
+        </ul>
+      </nav>
+
+      <div class="header-actions">
+        <a href="cart.html" class="cart-link" aria-label="Keranjang Belanja">
+          <span>Keranjang</span>
+          <span class="cart-badge" data-cart-count>0</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="section" style="padding-bottom: 24px;">
+      <div class="container">
+        <span class="eyebrow">Shopping Cart &amp; Checkout • PO Min. H-3</span>
+        <h1 class="hero-title" style="margin-bottom: 10px;">Keranjang &amp; Detail Pesanan</h1>
+        <p class="section-subtitle">
+          Pastikan desain sudah dikonsultasikan via WhatsApp sebelum checkout. Lengkapi catatan ucapan/rasa, data pemesan &amp; alamat lengkap (blok/gang), opsi dropshipper, lalu pilih pembayaran Barcode QRIS atau WhatsApp.
+        </p>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top: 10px;">
+      <div class="container cart-layout">
+        <div>
+          <div id="cart-items-container"></div>
+
+          <div class="info-card" style="margin-top: 18px;">
+            <h3 style="font-size: 1.15rem; margin-bottom: 6px;">Tambah Add Ons Cepat</h3>
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 12px;">
+              Transparent Box (Rp 10.000), Lempengan Cokelat (Rp 10.000), Strawberry (Rp 3.000/pcs), Cherry (Rp 3.000/pcs), Lilin Angka (Rp 8.000/pcs), Lilin Gold Panjang (Rp 6.000/pcs), Acrylic Topper “Happy Birthday” (Rp 10.000).
+            </p>
+            <div style="display: flex; flex-wrap: wrap; gap: 8px;" id="quick-addons-list"></div>
+          </div>
+
+          <div style="margin-top: 14px; display: flex; flex-wrap: wrap; gap: 10px;">
+            <a href="sweet-cakes.html" class="btn btn-secondary btn-sm">+ Tambah Sweet Cake</a>
+            <a href="savory-cakes.html" class="btn btn-secondary btn-sm">+ Tambah Savory Cake</a>
+            <a href="custom-guide.html#panduan-ukuran" class="btn btn-dark btn-sm">Panduan Ukuran &amp; Gift Set</a>
+          </div>
+        </div>
+
+        <div class="info-card motion-card">
+          <h2 style="font-size: 1.4rem; margin-bottom: 14px;">Data Pemesan &amp; Pembayaran</h2>
+
+          <div class="po-warning-box">
+            <strong>Ketentuan Pre-Order Minimal H-3:</strong> Semua kue dibuat custom (tidak ready stock). Tanggal acara/pengambilan tercepat yang tersedia hari ini adalah <strong id="min-po-date-label">-</strong>.
+          </div>
+
+          <form id="checkout-form" novalidate>
+            <div class="form-group">
+              <label for="buyer-name" class="form-label">Nama Pemesan *</label>
+              <input type="text" id="buyer-name" class="form-control" placeholder="Nama lengkap pemesan" required />
+            </div>
+
+            <div class="form-group">
+              <label for="buyer-phone" class="form-label">Nomor Telepon / WhatsApp *</label>
+              <input type="tel" id="buyer-phone" class="form-control" placeholder="Contoh: 081234567890" required />
+            </div>
+
+            <div class="form-group">
+              <label for="buyer-address" class="form-label">Alamat Lengkap (Blok / Gang / No. Rumah) *</label>
+              <textarea
+                id="buyer-address"
+                rows="3"
+                class="form-control"
+                placeholder="Tulis alamat lengkap beserta Blok / Gang / RT-RW / patokan"
+                required
+              ></textarea>
+            </div>
+
+            <div class="form-group">
+              <label for="event-date" class="form-label">Tanggal Perayaan / Pengambilan (Minimal H-3) *</label>
+              <input type="date" id="event-date" class="form-control" required />
+            </div>
+
+            <label class="consult-check-box">
+              <input type="checkbox" id="has-consulted" />
+              <span>
+                <strong>Saya sudah konsultasi desain via WhatsApp sebelumnya</strong> (atau siap konfirmasi detail desain bersama admin).
+                <a href="javascript:void(0)" onclick="openWhatsAppConsultation()" style="text-decoration: underline; font-weight: 700; margin-left: 4px;">Belum konsultasi? Klik di sini</a>
+              </span>
+            </label>
+
+            <div class="dropship-box">
+              <label style="display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 0.92rem; cursor: pointer;">
+                <input type="checkbox" id="is-dropshipper" />
+                <span>Kirim sebagai Dropshipper (Opsional)</span>
+              </label>
+              <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 4px;">
+                Centang jika pesanan dikirim langsung ke alamat penerima atau kejutan untuk orang lain.
+              </p>
+
+              <div id="dropshipper-fields" style="display: none; margin-top: 14px;">
+                <div class="form-group">
+                  <label for="recipient-name" class="form-label">Nama Penerima *</label>
+                  <input type="text" id="recipient-name" class="form-control" placeholder="Nama lengkap penerima" />
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label for="recipient-address" class="form-label">Alamat Lengkap Penerima (Blok / Gang) *</label>
+                  <textarea
+                    id="recipient-address"
+                    rows="3"
+                    class="form-control"
+                    placeholder="Alamat lengkap penerima beserta Blok / Gang / patokan"
+                  ></textarea>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group" style="border-top: 1px solid var(--border-soft); padding-top: 14px;">
+              <label class="form-label">Pilih Metode Pembayaran *</label>
+              <div style="display: grid; gap: 10px; margin-top: 6px;">
+                <label style="display: flex; align-items: flex-start; gap: 10px; padding: 12px; border: 1px solid var(--border-soft); border-radius: 14px; background: var(--bg-blush); cursor: pointer;">
+                  <input type="radio" name="payment-method" value="QRIS (ShopeePay)" checked style="margin-top: 3px;" />
+                  <div>
+                    <strong style="font-size: 0.92rem;">Opsi 1: Pembayaran via Barcode (QRIS ShopeePay)</strong>
+                    <div style="font-size: 0.8rem; color: var(--text-muted);">
+                      Scan barcode QRIS di bawah, buat &amp; cetak/simpan nota bukti pembayaran, lalu otomatis diarahkan ke WhatsApp.
+                    </div>
+                  </div>
+                </label>
+
+                <label style="display: flex; align-items: flex-start; gap: 10px; padding: 12px; border: 1px solid var(--border-soft); border-radius: 14px; background: var(--bg-cream); cursor: pointer;">
+                  <input type="radio" name="payment-method" value="Bayar via WhatsApp" style="margin-top: 3px;" />
+                  <div>
+                    <strong style="font-size: 0.92rem;">Opsi 2: Pembayaran via WhatsApp</strong>
+                    <div style="font-size: 0.8rem; color: var(--text-muted);">
+                      Buat nota pesanan lalu langsung diarahkan ke WhatsApp Romance House dengan template pesanan otomatis.
+                    </div>
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <div style="border-top: 1px solid var(--border-soft); padding-top: 14px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                <span style="font-weight: 700; font-size: 1rem;">Total Pembayaran</span>
+                <strong id="cart-total-display" style="font-size: 1.2rem; color: var(--accent-rose-dark);">Rp 0</strong>
+              </div>
+            </div>
+
+            <div id="qris-payment-panel" class="qris-box">
+              <div id="qris-label-el" style="font-weight: 700; font-size: 0.95rem;">QRIS (ShopeePay) — Romance House</div>
+              <img id="qris-image-el" class="qris-image-preview" src="images/qris-shopeepay.svg" alt="Barcode QRIS ShopeePay Romance House" />
+              <div style="font-size: 0.8rem; color: var(--text-muted); max-width: 340px;">
+                Scan barcode di atas untuk membayar, lalu klik tombol checkout di bawah agar template pesanan &amp; nota otomatis dibuat untuk dikirim ke WhatsApp.
+              </div>
+            </div>
+
+            <div class="wa-preview-box">
+              <div class="wa-preview-header">
+                <strong style="font-size: 0.82rem; color: #1c5334;">📋 Preview Template Pesan Checkout WhatsApp</strong>
+                <button type="button" id="copy-wa-template-btn" class="btn btn-secondary btn-sm" style="padding: 4px 10px; font-size: 0.74rem;">
+                  Salin Teks
+                </button>
+              </div>
+              <pre id="wa-live-preview" class="wa-preview-text"></pre>
+            </div>
+
+            <button type="submit" id="submit-order-btn" class="btn btn-wa" style="width: 100%; margin-top: 18px;">
+              💬 Bayar QRIS, Buat Nota &amp; Kirim ke WhatsApp
+            </button>
+          </form>
+
+          <div id="checkout-summary" style="display: none;"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <div class="brand-name footer-brand">Romance House</div>
+          <p class="footer-desc">
+            “Made to Celebrate, Given with Love.” Bakery spesialis custom birthday cake (Pre-Order minimal H-3) dengan pilihan Sweet &amp; Savory serta pembayaran Barcode QRIS (ShopeePay) &amp; WhatsApp.
+          </p>
+        </div>
+
+        <div>
+          <h3 class="footer-heading">Jelajahi Halaman</h3>
+          <ul class="footer-links">
+            <li><a href="index.html">Home</a></li>
+            <li><a href="collection.html">Our Collection</a></li>
+            <li><a href="sweet-cakes.html">Sweet Cakes</a></li>
+            <li><a href="savory-cakes.html">Savory Cakes</a></li>
+            <li><a href="custom-guide.html">Custom Guide</a></li>
+            <li><a href="contact.html">Contact Us</a></li>
+            <li><a href="cart.html">Keranjang &amp; Checkout</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h3 class="footer-heading">Ketentuan &amp; Layanan</h3>
+          <ul class="footer-links">
+            <li>• Sistem Made by Order (Minimal PO H-3)</li>
+            <li>• Disarankan konsultasi desain via WA sebelum checkout</li>
+            <li><a href="custom-guide.html#panduan-ukuran">Panduan Ukuran &amp; Gift Set</a></li>
+            <li><a href="cart.html">Checkout &amp; Nota Pembayaran</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>© 2026 Romance House. All rights reserved.</span>
+        <span>Made to Celebrate, Given with Love.</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/config-toko.js"></script>
+  <script src="js/data-produk.js"></script>
+  <script src="js/cart-checkout.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

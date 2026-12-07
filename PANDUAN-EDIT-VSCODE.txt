@@ -1,0 +1,45 @@
+========================================================================
+PANDUAN EDIT WEBSITE "ROMANCE HOUSE" DI VS CODE (STRUKTUR TERPISAH)
+========================================================================
+
+1. STRUKTUR FOLDER & FILE (SUDAH DIPISAH-PISAH RAPI)
+   romance-house/
+   ├── index.html                  -> Halaman Utama (Slider Awal, Menu Berjalan & Katalog)
+   ├── collection.html             -> Halaman Semua Koleksi + Filter
+   ├── sweet-cakes.html            -> Halaman Koleksi Sweet Cakes
+   ├── savory-cakes.html           -> Halaman Koleksi Savory Cakes
+   ├── custom-guide.html           -> Halaman Cerita Brand, Diameter Kue & Cara Order
+   ├── cart.html                   -> Halaman Keranjang, PO H-3, QRIS/WA & Nota
+   ├── contact.html                -> Halaman Form Konsultasi Desain WhatsApp
+   ├── PANDUAN-EDIT-VSCODE.txt     -> Panduan ini
+   ├── css/
+   │   ├── style.css               -> Tema Soft Pink & Warm Ivory, Slider, Galeri & Animasi
+   │   └── checkout-invoice.css    -> Styling keranjang, QRIS, diameter kue & cetak nota PDF
+   ├── js/
+   │   ├── config-toko.js          -> EDIT NO. WA, MINIMAL PO H-3, GAMBAR QRIS & RASA MINI CAKE
+   │   ├── data-produk.js          -> EDIT HARGA, PRODUK & GALERI PREFERENSI GAMBAR DI SINI
+   │   ├── cart-checkout.js        -> Logika keranjang, validasi H-3, template WA & nota PDF/TXT
+   │   └── main.js                 -> Render kartu produk, modal galeri foto, slider & scroll
+   └── images/
+       ├── qris-shopeepay.svg      -> Placeholder Barcode QRIS (ganti dengan foto QRIS asli)
+       └── ...                     -> Seluruh 43 foto kue & add-ons lokal
+
+2. CARA EDIT HARGA & GALERI PREFERENSI GAMBAR DI VS CODE
+   - Buka folder `romance-house` di VS Code.
+   - Buka file: `js/data-produk.js`
+   - Cari nama kue yang ingin diubah, lalu ubah angka di baris `price:`
+     (tulis angka polos tanpa titik dan tanpa "Rp", contoh: `price: 380000`).
+   - Untuk menambah/mengganti foto di dalam galeri preferensi (seperti Signature
+     Strawberry, Whole Cake, Tier Cake, dan Roll Cake), cukup edit daftar
+     `gallery: [ ... ]` atau `WHOLE_CAKE_PREFERENCES` / `TIER_CAKE_PREFERENCES`.
+   - Tekan Ctrl + S untuk menyimpan, lalu refresh browser.
+
+3. CARA GANTI BARCODE QRIS ASLI & NOMOR WHATSAPP
+   - Masukkan foto QRIS ShopeePay aslimu (misal `qris-asli.jpg`) ke folder `images/`.
+   - Buka file: `js/config-toko.js`
+   - Ubah baris `qrisImage:` menjadi `"images/qris-asli.jpg"`.
+   - Jika ingin mengubah nomor WhatsApp admin, ubah baris `phone:` (awali dengan `62`).
+
+4. CARA MENJALANKAN WEBSITE
+   - Ekstrak file ZIP ini, lalu klik dua kali `index.html` untuk membuka di browser.
+========================================================================
