@@ -1,59 +1,40 @@
 /* =========================================================================
    ROMANCE HOUSE - JS/MAIN.JS
-   GSAP + ScrollTrigger • Smooth Auto-Slider • Word-by-Word Reveal • Parallax • Stacking Cards
+   Header Dropdown, Katalog (Detail + Keranjang), Search Bar Instan,
+   Modal Detail Produk (Porsi, Sponge & Krim), Artikel, Contact Web & Scroll Reveal
    ========================================================================= */
 
-let activePrefProduct = null;
-let activePrefIndex = 0;
-
-const prefersReducedMotion =
-  typeof window !== "undefined" &&
-  window.matchMedia &&
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-const hasGSAP =
-  typeof window !== "undefined" &&
-  typeof window.gsap !== "undefined" &&
-  typeof window.ScrollTrigger !== "undefined" &&
-  !prefersReducedMotion;
-
-if (hasGSAP) {
-  window.gsap.registerPlugin(window.ScrollTrigger);
-  document.documentElement.classList.add("has-gsap");
-}
+let activeDetailProduct = null;
+let activeDetailGalleryIdx = 0;
+let selectedMiniFlavors = [];
+let contactPhotoDataUrl = "";
+let contactPhotoName = "";
+let latestContactTicket = null;
 
 function createProductCardHTML(product) {
   const isSweet = product.collection === "sweet";
   const badgeClass = isSweet ? "badge-sweet" : "badge-savory";
-  const badgeLabel = isSweet ? "Sweet Collection" : "Savory Collection";
+  const badgeLabel = isSweet ? "Sweet Cake" : "Savory Cake";
   const fallbackImg = isSweet ? "images/whole cake.jpg" : "images/dimsum-cake.jpg";
   const safeName = product.name.replace(/'/g, "\\'");
-  const safeSize = product.size.replace(/'/g, "\\'");
   const hasGallery = Array.isArray(product.gallery) && product.gallery.length > 0;
 
   const imgBadge = hasGallery
-    ? `<span class="gallery-count-pill">📷 ${product.gallery.length} Preferensi Gambar</span>`
-    : "";
-
-  const galleryBtnHTML = hasGallery
-    ? `<button
-         type="button"
-         class="btn btn-soft-pink btn-sm product-gallery-btn"
-         onclick="openPreferenceGallery('${product.id}')"
-       >
-         🖼️ Lihat Preferensi Gambar (${product.gallery.length})
-       </button>`
+    ? `<span class="gallery-count-pill">📷 ${product.gallery.length} Model</span>`
+    : product.customizableBase
+    ? `<span class="gallery-count-pill">🍰 Custom Rasa &amp; Krim</span>`
     : "";
 
   return `
     <article class="product-card motion-card">
       <div
-        class="product-img-wrap ${hasGallery ? "has-gallery" : ""}"
-        ${hasGallery ? `onclick="openPreferenceGallery('${product.id}')" title="Klik untuk melihat preferensi gambar"` : ""}
+        class="product-img-wrap has-gallery"
+        onclick="openProductDetailModal('${product.id}')"
+        title="Klik untuk melihat detail porsi &amp; pilihan kustomisasi"
       >
         <img
           src="${product.image}"
-          alt="${product.name}"
+          alt="${escapeHTML(product.name)}"
           loading="lazy"
           onerror="this.onerror=null;this.src='${fallbackImg}';"
         />
@@ -62,23 +43,22 @@ function createProductCardHTML(product) {
       <div class="product-body">
         <div class="product-meta">
           <span class="variant-badge ${badgeClass}">${badgeLabel}</span>
-          <span class="product-size">${product.size}</span>
+          <span class="product-size">${escapeHTML(product.size)}</span>
         </div>
-        <h3 class="product-title">${product.name}</h3>
-        <p class="product-desc">${product.description}</p>
+        <h3 class="product-title">${escapeHTML(product.name)}</h3>
+        ${product.portions ? `<div class="product-portion-pill">👥 ${escapeHTML(product.portions)}</div>` : ""}
         <div class="product-footer">
           <div class="product-price-line">
             <strong class="product-price">${formatRupiah(product.price)}</strong>
-            <span class="product-po-tag">PO Min. H-${ROMANCE_WA_CONFIG.minimalHariPO}</span>
+            <span class="product-po-tag">PO H-${ROMANCE_WA_CONFIG.minimalHariPO}</span>
           </div>
-          ${galleryBtnHTML}
           <div class="product-card-actions">
             <button
               type="button"
-              class="btn btn-wa btn-sm"
-              onclick="openWhatsAppConsultation('${safeName} (${safeSize})')"
+              class="btn btn-secondary btn-sm"
+              onclick="openProductDetailModal('${product.id}')"
             >
-              💬 Konsultasi
+              Detail
             </button>
             <button
               type="button"
@@ -99,186 +79,318 @@ function showAddedToast(messageText) {
   if (!toast) {
     toast = document.createElement("div");
     toast.id = "rh-toast";
-    toast.style.cssText =
-      "position:fixed;bottom:20px;right:20px;z-index:9999;background:#4a2e38;color:#fff;padding:12px 17px;border-radius:16px;font-size:0.86rem;box-shadow:0 12px 28px rgba(74,46,56,0.25);transition:opacity 0.25s ease;";
+    toast.className = "rh-toast";
     document.body.appendChild(toast);
   }
-  toast.textContent = messageText.includes("berhasil")
-    ? messageText
-    : `Ditambahkan ke keranjang: ${messageText}`;
-  toast.style.opacity = "1";
+  const isCustomMsg =
+    messageText.toLowerCase().includes("berhasil") ||
+    messageText.toLowerCase().includes("tiket") ||
+    messageText.toLowerCase().includes("disalin");
+  toast.textContent = isCustomMsg ? `✓ ${messageText}` : `✓ Berhasil masuk keranjang: ${messageText}`;
+  toast.classList.add("is-visible");
   clearTimeout(window.__rhToastTimer);
   window.__rhToastTimer = setTimeout(() => {
-    toast.style.opacity = "0";
-  }, 2500);
+    toast.classList.remove("is-visible");
+  }, 2600);
 }
 
-function renderProductsGrid(containerId, filterFn = null) {
-  const container = document.getElementById(containerId);
+function renderProductsList(container, list) {
   if (!container) return;
-  const list = typeof filterFn === "function" ? PRODUCTS.filter(filterFn) : PRODUCTS;
+  if (!list.length) {
+    container.innerHTML = `
+      <div class="info-card" style="grid-column: 1 / -1; text-align: center; padding: 34px 20px;">
+        <h3 style="font-size: 1.2rem; margin-bottom: 6px;">Menu tidak ditemukan</h3>
+        <p style="color: var(--text-muted); font-size: 0.9rem;">Coba kata kunci lain seperti <em>Whole Cake, Strawberry, Roll Cake, Mini Cake,</em> atau <em>Dimsum</em>.</p>
+      </div>
+    `;
+    return;
+  }
   container.innerHTML = list.map(createProductCardHTML).join("");
   observeRevealElements(container);
-  if (hasGSAP) {
-    initCardImageParallax(container);
-    window.ScrollTrigger.refresh();
-  }
 }
 
 /* =========================================================================
-   MODAL GALERI PREFERENSI GAMBAR (SIGNATURE STRAWBERRY, WHOLE CAKE, TIER, ROLL)
+   MODAL DETAIL PRODUK (PORSI, GALERI MODEL, SPONGE CAKE & KRIM)
    ========================================================================= */
-function ensurePreferenceModalExists() {
-  let modal = document.getElementById("rh-pref-modal");
+function ensureDetailModalExists() {
+  let modal = document.getElementById("rh-detail-modal");
   if (modal) return modal;
 
   modal = document.createElement("div");
-  modal.id = "rh-pref-modal";
+  modal.id = "rh-detail-modal";
   modal.className = "pref-modal";
   modal.hidden = true;
   modal.innerHTML = `
-    <div class="pref-modal-backdrop" data-pref-close></div>
-    <div class="pref-modal-panel" role="dialog" aria-modal="true" aria-labelledby="pref-modal-title">
-      <button type="button" class="pref-modal-close" data-pref-close aria-label="Tutup galeri">×</button>
-      <span class="eyebrow" id="pref-modal-eyebrow">Galeri Preferensi Desain</span>
-      <h2 id="pref-modal-title" style="font-size: clamp(1.35rem, 3vw, 1.85rem); margin-bottom: 4px;">Preferensi Gambar</h2>
-      <p id="pref-modal-subtitle" style="font-size: 0.88rem; color: var(--text-muted);"></p>
+    <div class="pref-modal-backdrop" data-detail-close></div>
+    <div class="pref-modal-panel" role="dialog" aria-modal="true" aria-labelledby="detail-modal-title">
+      <button type="button" class="pref-modal-close" data-detail-close aria-label="Tutup detail produk">×</button>
+      <span class="eyebrow" id="detail-modal-eyebrow">Detail Produk</span>
+      <h2 id="detail-modal-title" style="font-size: clamp(1.35rem, 3vw, 1.85rem); margin-bottom: 4px;">Nama Produk</h2>
 
       <div class="pref-stage">
-        <div class="pref-main-img-wrap">
-          <img id="pref-main-image" src="" alt="Preview preferensi kue" />
-        </div>
-        <div style="display: grid; gap: 10px;">
-          <div style="font-size: 0.78rem; font-weight: 700; color: var(--accent-pink-dark); text-transform: uppercase; letter-spacing: 0.06em;">
-            Model Terpilih
+        <div>
+          <div class="pref-main-img-wrap">
+            <img id="detail-main-image" src="" alt="Preview produk" />
           </div>
-          <div id="pref-selected-label" style="font-family: 'Playfair Display', Georgia, serif; font-size: 1.15rem; font-weight: 700;"></div>
-          <div id="pref-selected-price" style="font-size: 1.05rem; font-weight: 700; color: var(--accent-pink-dark);"></div>
-          <p style="font-size: 0.82rem; color: var(--text-muted);">
-            Klik thumbnail di bawah untuk melihat variasi gambar lainnya, lalu pilih model favoritmu untuk langsung masuk ke keranjang atau konsultasi via WhatsApp.
-          </p>
-          <div style="display: grid; gap: 8px; margin-top: 4px;">
-            <button type="button" id="pref-add-cart-btn" class="btn btn-primary btn-sm">
-              + Pilih Model Ini &amp; Masuk Keranjang
-            </button>
-            <button type="button" id="pref-consult-wa-btn" class="btn btn-wa btn-sm">
-              💬 Konsultasi Model Ini di WhatsApp
-            </button>
+          <div id="detail-gallery-wrap" style="display: none; margin-top: 12px;">
+            <div style="font-size: 0.78rem; font-weight: 700; color: var(--text-espresso); margin-bottom: 6px;">
+              Pilih Referensi Model:
+            </div>
+            <div class="pref-thumbs-grid" id="detail-thumbs-grid"></div>
           </div>
         </div>
-      </div>
 
-      <div style="margin-top: 16px;">
-        <div style="font-size: 0.82rem; font-weight: 700; color: var(--text-espresso); margin-bottom: 6px;">
-          Pilih Preferensi Gambar:
+        <div class="detail-info-col">
+          <div id="detail-price-line" class="detail-price-line"></div>
+          <div id="detail-portions-box" class="detail-portions-box"></div>
+          <p id="detail-description" style="font-size: 0.88rem; color: var(--text-muted); line-height: 1.6;"></p>
+
+          <!-- Pilihan Sponge & Krim (Khusus Whole Cake, Flower/2 Tier Cake & Roll Cake) -->
+          <div id="detail-custom-base-box" class="detail-custom-box" style="display: none;">
+            <div class="detail-custom-title">Kustomisasi Rasa &amp; Krim (Bebas Pilih)</div>
+
+            <div class="form-group" style="margin-bottom: 10px;">
+              <label class="form-label" style="font-size: 0.8rem;">1. Pilih Sponge Cake:</label>
+              <div id="detail-sponge-options" class="option-pills-row"></div>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 8px;">
+              <label class="form-label" style="font-size: 0.8rem;">2. Pilih Varian Krim:</label>
+              <div id="detail-cream-options" class="option-pills-row"></div>
+            </div>
+
+            <div id="detail-cream-other-wrap" style="display: none; margin-top: 8px;">
+              <input type="text" id="detail-cream-other-input" class="form-control" placeholder="Tulis varian krim lainnya (misal: Strawberry Cream / Tiramisu / Matcha)..." />
+            </div>
+          </div>
+
+          <!-- Pilihan Rasa Mini Cake / Gift Set -->
+          <div id="detail-minicake-box" class="detail-custom-box" style="display: none;">
+            <div class="detail-custom-title">Pilih Varian Rasa Mini Cake (7cm)</div>
+            <p style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 8px;">Klik rasa yang kamu inginkan untuk langsung dicatat ke keranjang:</p>
+            <div id="detail-minicake-flavors" class="option-pills-row"></div>
+          </div>
+
+          <div style="display: grid; gap: 8px; margin-top: 8px;">
+            <button type="button" id="detail-add-cart-btn" class="btn btn-primary">
+              + Tambah ke Keranjang
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" data-detail-close>
+              Lanjut Lihat Katalog
+            </button>
+          </div>
         </div>
-        <div class="pref-thumbs-grid" id="pref-thumbs-grid"></div>
       </div>
     </div>
   `;
   document.body.appendChild(modal);
 
-  modal.querySelectorAll("[data-pref-close]").forEach((el) => {
-    el.addEventListener("click", closePreferenceGallery);
+  modal.querySelectorAll("[data-detail-close]").forEach((el) => {
+    el.addEventListener("click", closeProductDetailModal);
   });
 
   document.addEventListener("keydown", (e) => {
     if (!modal.hidden && e.key === "Escape") {
-      closePreferenceGallery();
+      closeProductDetailModal();
     }
   });
 
   return modal;
 }
 
-function selectPreferenceSlide(index) {
-  if (!activePrefProduct || !Array.isArray(activePrefProduct.gallery)) return;
-  const items = activePrefProduct.gallery;
-  if (!items[index]) return;
-  activePrefIndex = index;
+function selectDetailGallerySlide(idx) {
+  if (!activeDetailProduct || !Array.isArray(activeDetailProduct.gallery)) return;
+  const item = activeDetailProduct.gallery[idx];
+  if (!item) return;
+  activeDetailGalleryIdx = idx;
 
-  const chosen = items[index];
-  const mainImg = document.getElementById("pref-main-image");
-  const labelEl = document.getElementById("pref-selected-label");
-  const priceEl = document.getElementById("pref-selected-price");
-  const addBtn = document.getElementById("pref-add-cart-btn");
-  const waBtn = document.getElementById("pref-consult-wa-btn");
-
+  const mainImg = document.getElementById("detail-main-image");
   if (mainImg) {
-    if (hasGSAP) {
-      window.gsap.fromTo(
-        mainImg,
-        { autoAlpha: 0.35, scale: 1.04 },
-        { autoAlpha: 1, scale: 1, duration: 0.42, ease: "power2.out" }
-      );
-    }
-    mainImg.src = chosen.src;
-    mainImg.alt = chosen.label;
-  }
-  if (labelEl) labelEl.textContent = chosen.label;
-  if (priceEl) priceEl.textContent = `${formatRupiah(activePrefProduct.price)} • ${activePrefProduct.size}`;
-
-  if (addBtn) {
-    addBtn.onclick = () => {
-      addToCart(activePrefProduct.id, `Preferensi Model: ${chosen.label}`);
-      showAddedToast(`${activePrefProduct.name} (${chosen.label})`);
-      closePreferenceGallery();
-    };
+    mainImg.src = item.src;
+    mainImg.alt = item.label;
   }
 
-  if (waBtn) {
-    waBtn.onclick = () => {
-      openWhatsAppConsultation(`${activePrefProduct.name} — ${chosen.label} (${activePrefProduct.size})`);
-    };
-  }
-
-  document.querySelectorAll("#pref-thumbs-grid .pref-thumb-btn").forEach((btn, idx) => {
-    btn.classList.toggle("is-selected", idx === index);
+  document.querySelectorAll("#detail-thumbs-grid .pref-thumb-btn").forEach((btn, i) => {
+    btn.classList.toggle("is-selected", i === idx);
   });
 }
 
-function openPreferenceGallery(productId, initialIndex = 0) {
+function openProductDetailModal(productId, initialGalleryIdx = 0) {
   const product = PRODUCTS.find((p) => p.id === productId);
-  if (!product || !Array.isArray(product.gallery) || !product.gallery.length) return;
+  if (!product) return;
 
-  activePrefProduct = product;
-  const modal = ensurePreferenceModalExists();
+  activeDetailProduct = product;
+  activeDetailGalleryIdx = initialGalleryIdx;
+  selectedMiniFlavors = [];
 
-  document.getElementById("pref-modal-eyebrow").textContent = `${product.name} • ${product.gallery.length} Pilihan Gambar`;
-  document.getElementById("pref-modal-title").textContent = product.galleryTitle || `Preferensi Gambar — ${product.name}`;
-  document.getElementById("pref-modal-subtitle").textContent =
-    product.gallerySubtitle || "Pilih salah satu referensi gambar favoritmu di bawah ini.";
+  const modal = ensureDetailModalExists();
+  const isSweet = product.collection === "sweet";
+  const fallbackImg = isSweet ? "images/whole cake.jpg" : "images/dimsum-cake.jpg";
 
-  const thumbsGrid = document.getElementById("pref-thumbs-grid");
-  thumbsGrid.innerHTML = product.gallery
-    .map(
-      (item, idx) => `
-      <button type="button" class="pref-thumb-btn ${idx === initialIndex ? "is-selected" : ""}" onclick="selectPreferenceSlide(${idx})">
-        <img src="${item.src}" alt="${item.label}" loading="lazy" />
-        <span class="pref-thumb-caption">${item.label.replace(/^[^—]+—\s*/, "")}</span>
-      </button>
+  document.getElementById("detail-modal-eyebrow").textContent = `${isSweet ? "Sweet Collection" : "Savory Collection"} • ${product.size}`;
+  document.getElementById("detail-modal-title").textContent = product.name;
+  document.getElementById("detail-price-line").innerHTML = `
+    <strong style="font-size: 1.25rem; color: var(--accent-pink-dark);">${formatRupiah(product.price)}</strong>
+    <span class="product-po-tag">Pre-Order Min. H-${ROMANCE_WA_CONFIG.minimalHariPO}</span>
+  `;
+  document.getElementById("detail-portions-box").innerHTML = `
+    <strong>👥 Estimasi Porsi:</strong> ${escapeHTML(product.portions || product.size)}
+  `;
+  document.getElementById("detail-description").textContent = product.description;
+
+  const mainImg = document.getElementById("detail-main-image");
+  mainImg.onerror = () => {
+    mainImg.onerror = null;
+    mainImg.src = fallbackImg;
+  };
+  mainImg.src = product.image;
+  mainImg.alt = product.name;
+
+  // Galeri Preferensi (jika ada)
+  const galleryWrap = document.getElementById("detail-gallery-wrap");
+  const thumbsGrid = document.getElementById("detail-thumbs-grid");
+  if (Array.isArray(product.gallery) && product.gallery.length > 0) {
+    galleryWrap.style.display = "block";
+    thumbsGrid.innerHTML = product.gallery
+      .map(
+        (g, idx) => `
+        <button type="button" class="pref-thumb-btn ${idx === initialGalleryIdx ? "is-selected" : ""}" onclick="selectDetailGallerySlide(${idx})">
+          <img src="${g.src}" alt="${escapeHTML(g.label)}" loading="lazy" />
+          <span class="pref-thumb-caption">${escapeHTML(g.label.replace(/^[^—]+—\s*/, ""))}</span>
+        </button>
+      `
+      )
+      .join("");
+    selectDetailGallerySlide(initialGalleryIdx);
+  } else {
+    galleryWrap.style.display = "none";
+    thumbsGrid.innerHTML = "";
+  }
+
+  // Kustomisasi Sponge Cake & Krim (Whole Cake, Flower/2 Tier Cake, Roll Cake)
+  const customBaseBox = document.getElementById("detail-custom-base-box");
+  const creamOtherWrap = document.getElementById("detail-cream-other-wrap");
+  const creamOtherInput = document.getElementById("detail-cream-other-input");
+  if (product.customizableBase) {
+    customBaseBox.style.display = "block";
+    creamOtherWrap.style.display = "none";
+    if (creamOtherInput) creamOtherInput.value = "";
+
+    document.getElementById("detail-sponge-options").innerHTML = SPONGE_CAKE_OPTIONS.map(
+      (opt, idx) => `
+      <label class="option-pill-radio">
+        <input type="radio" name="detail-sponge" value="${escapeHTML(opt)}" ${idx === 0 ? "checked" : ""} />
+        <span>${escapeHTML(opt)}</span>
+      </label>
     `
-    )
-    .join("");
+    ).join("");
 
-  selectPreferenceSlide(initialIndex);
+    document.getElementById("detail-cream-options").innerHTML = CREAM_OPTIONS.map(
+      (opt, idx) => `
+      <label class="option-pill-radio">
+        <input type="radio" name="detail-cream" value="${escapeHTML(opt)}" ${idx === 0 ? "checked" : ""} />
+        <span>${escapeHTML(opt)}</span>
+      </label>
+    `
+    ).join("");
+
+    modal.querySelectorAll('input[name="detail-cream"]').forEach((radio) => {
+      radio.addEventListener("change", () => {
+        creamOtherWrap.style.display = radio.value === "Lainnya" && radio.checked ? "block" : "none";
+      });
+    });
+  } else {
+    customBaseBox.style.display = "none";
+  }
+
+  // Pilihan Rasa Mini Cake / Gift Set
+  const miniBox = document.getElementById("detail-minicake-box");
+  if (product.isMiniCake || product.isGiftSet) {
+    miniBox.style.display = "block";
+    document.getElementById("detail-minicake-flavors").innerHTML = MINI_CAKE_FLAVORS.map(
+      (flv) => `
+      <label class="option-pill-check">
+        <input type="checkbox" name="detail-mini-flavor" value="${escapeHTML(flv)}" />
+        <span>${escapeHTML(flv)}</span>
+      </label>
+    `
+    ).join("");
+  } else {
+    miniBox.style.display = "none";
+  }
+
+  // Tombol Tambah ke Keranjang dari Modal Detail
+  const addBtn = document.getElementById("detail-add-cart-btn");
+  addBtn.onclick = () => {
+    const noteParts = [];
+    if (Array.isArray(product.gallery) && product.gallery[activeDetailGalleryIdx]) {
+      noteParts.push(`Model: ${product.gallery[activeDetailGalleryIdx].label}`);
+    }
+    if (product.customizableBase) {
+      const chosenSponge = modal.querySelector('input[name="detail-sponge"]:checked')?.value || "Vanilla Sponge";
+      const chosenCream = modal.querySelector('input[name="detail-cream"]:checked')?.value || "Vanilla Cream";
+      const otherText = creamOtherInput?.value.trim() || "";
+      if (chosenCream === "Lainnya" && !otherText) {
+        alert("Kamu memilih Krim 'Lainnya'. Tuliskan rasa krim yang diinginkan terlebih dahulu ya.");
+        creamOtherInput?.focus();
+        return;
+      }
+      const creamFinal = chosenCream === "Lainnya" ? `Lainnya (${otherText})` : chosenCream;
+      noteParts.push(`Sponge: ${chosenSponge}`, `Krim: ${creamFinal}`);
+    }
+    if (product.isMiniCake || product.isGiftSet) {
+      const picked = Array.from(modal.querySelectorAll('input[name="detail-mini-flavor"]:checked')).map((el) => el.value);
+      if (picked.length) noteParts.push(`Rasa: ${picked.join(", ")}`);
+    }
+
+    addToCart(product.id, noteParts.join(" | "));
+    showAddedToast(product.name);
+    closeProductDetailModal();
+  };
+
   modal.hidden = false;
   document.body.classList.add("rh-modal-open");
 }
 
-function closePreferenceGallery() {
-  const modal = document.getElementById("rh-pref-modal");
+function closeProductDetailModal() {
+  const modal = document.getElementById("rh-detail-modal");
   if (!modal) return;
   modal.hidden = true;
   document.body.classList.remove("rh-modal-open");
 }
 
 /* =========================================================================
-   NAVIGASI, SCROLL PROGRESS & SMOOTH SCROLL
+   NAVIGASI HEADER 5 MENU + DROPDOWN OUR COLLECTION + SCROLL PROGRESS
    ========================================================================= */
-function initMobileNav() {
+function initMobileAndDropdownNav() {
   const toggle = document.querySelector("[data-menu-toggle]");
   const nav = document.querySelector("[data-nav-links]");
+  const dropdowns = document.querySelectorAll(".nav-dropdown");
+
+  dropdowns.forEach((dd) => {
+    const btn = dd.querySelector(".nav-dropbtn");
+    if (!btn) return;
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const willOpen = !dd.classList.contains("open");
+      dropdowns.forEach((other) => {
+        other.classList.remove("open");
+        other.querySelector(".nav-dropbtn")?.setAttribute("aria-expanded", "false");
+      });
+      dd.classList.toggle("open", willOpen);
+      btn.setAttribute("aria-expanded", String(willOpen));
+    });
+  });
+
+  document.addEventListener("click", (event) => {
+    dropdowns.forEach((dd) => {
+      if (!dd.contains(event.target)) {
+        dd.classList.remove("open");
+        dd.querySelector(".nav-dropbtn")?.setAttribute("aria-expanded", "false");
+      }
+    });
+  });
+
   if (!toggle || !nav) return;
 
   const closeMenu = () => {
@@ -303,7 +415,7 @@ function initMobileNav() {
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
       closeMenu();
-      toggle.blur();
+      dropdowns.forEach((dd) => dd.classList.remove("open"));
     }
   });
   window.addEventListener("resize", () => {
@@ -323,9 +435,7 @@ function initScrollEffects() {
 
   const updateOnScroll = () => {
     const scrollY = window.scrollY || window.pageYOffset;
-    if (header) {
-      header.classList.toggle("is-scrolled", scrollY > 12);
-    }
+    if (header) header.classList.toggle("is-scrolled", scrollY > 12);
     const docHeight = document.documentElement.scrollHeight - window.innerHeight;
     const pct = docHeight > 0 ? Math.min(100, Math.max(0, (scrollY / docHeight) * 100)) : 0;
     progressBar.style.width = `${pct}%`;
@@ -334,7 +444,6 @@ function initScrollEffects() {
   updateOnScroll();
   window.addEventListener("scroll", updateOnScroll, { passive: true });
 
-  // Smooth scroll untuk link internal #anchor
   document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
     anchor.addEventListener("click", (e) => {
       const targetId = anchor.getAttribute("href");
@@ -359,597 +468,14 @@ function initPoAnnouncement() {
 }
 
 /* =========================================================================
-   1. HERO SLIDER OTOMATIS DENGAN TRANSISI SMOOTH GSAP TIMELINE
-   ========================================================================= */
-function initHomeShowcase() {
-  const root = document.getElementById("rh-home-showcase");
-  if (!root) return;
-
-  const slides = [
-    {
-      productId: "sweet-signature-strawberry",
-      eyebrow: "New • Signature Strawberry",
-      title: "Sweetness kissed with fresh strawberries.",
-      description: "Nikmati 7 pilihan model Signature Strawberry (Rp 380.000) dengan sentuhan cream lembut dan buah strawberry segar.",
-      ctaLabel: "Lihat 7 Preferensi Strawberry",
-      openGallery: true
-    },
-    {
-      productId: "sweet-two-tier-tirb",
-      eyebrow: "Best Selling • 2 Tier Cake",
-      title: "A little sweetness goes a long way.",
-      description: "Kue bertingkat dua nuansa soft pink & floral (16cm & 14cm) yang anggun untuk perayaan istimewa.",
-      ctaLabel: "Lihat Galeri Tier Cake",
-      openGallery: true
-    },
-    {
-      productId: "sweet-whole-medium",
-      eyebrow: "Custom Whole Cake • 14cm – 26cm",
-      title: "A cake for every little celebration.",
-      description: "Pilih ukuran Small, Medium, Large, hingga XXL dengan berbagai referensi desain lembut yang bisa di-custom sesuai ceritamu.",
-      ctaLabel: "Lihat Preferensi Whole Cake",
-      openGallery: true
-    },
-    {
-      productId: "sweet-roll-cake",
-      eyebrow: "Soft & Delicate • Roll Cake",
-      title: "Rolled with love, served with grace.",
-      description: "Roll Cake spesial seharga Rp 280.000 dengan pilihan dekorasi cantik untuk kejutan maupun hantaran.",
-      ctaLabel: "Lihat Preferensi Roll Cake",
-      openGallery: true
-    },
-    {
-      productId: "savory-dimsum-love",
-      eyebrow: "A savoury surprise",
-      title: "Celebrate in your own way.",
-      description: "Pilihan savory cake unik (Dimsum Cake, Salted Egg Chicken, Indomie, Roll Sushi, Pempek) untuk kejutan anti-mainstream.",
-      ctaLabel: "Jelajahi Savory Cakes",
-      link: "savory-cakes.html",
-      openGallery: false
-    }
-  ];
-
-  const title = root.querySelector("[data-showcase-title]");
-  const eyebrow = root.querySelector("[data-showcase-eyebrow]");
-  const description = root.querySelector("[data-showcase-description]");
-  const ctaGroup = root.querySelector("[data-showcase-cta]");
-  const primaryBtn = root.querySelector("[data-showcase-primary-btn]");
-  const image = root.querySelector("[data-showcase-image]");
-  const caption = root.querySelector("[data-showcase-caption]");
-  const dots = root.querySelector("[data-showcase-dots]");
-  const progressFill = root.querySelector("[data-showcase-progress]");
-  const previous = root.querySelector("[data-showcase-prev]");
-  const next = root.querySelector("[data-showcase-next]");
-  if (!title || !eyebrow || !description || !primaryBtn || !image || !dots || !previous || !next) return;
-
-  const resolvedSlides = slides
-    .map((slide) => ({ ...slide, product: PRODUCTS.find((item) => item.id === slide.productId) }))
-    .filter((slide) => slide.product);
-  if (!resolvedSlides.length) return;
-
-  const SLIDE_DURATION_SEC = 4.8;
-  let activeIndex = 0;
-  let timer = null;
-  let progressTween = null;
-  let isTransitioning = false;
-
-  dots.innerHTML = resolvedSlides
-    .map(
-      (slide, index) =>
-        `<button type="button" class="showcase-dot" data-showcase-dot="${index}" aria-label="Tampilkan slide ${index + 1}" aria-current="${index === 0 ? "true" : "false"}"></button>`
-    )
-    .join("");
-
-  const dotButtons = Array.from(dots.querySelectorAll("[data-showcase-dot]"));
-  const copyNodes = [eyebrow, title, description, ctaGroup].filter(Boolean);
-
-  const applySlideContent = (slide) => {
-    title.textContent = slide.title;
-    eyebrow.textContent = slide.eyebrow;
-    description.textContent = slide.description;
-    primaryBtn.textContent = slide.ctaLabel;
-    if (caption) {
-      caption.textContent = `${slide.product.name} • ${formatRupiah(slide.product.price)}`;
-    }
-
-    primaryBtn.onclick = () => {
-      if (slide.openGallery) {
-        openPreferenceGallery(slide.product.id);
-      } else {
-        window.location.href = slide.link || "collection.html";
-      }
-    };
-
-    image.alt = slide.product.name;
-    image.onerror = () => {
-      image.src = "images/whole cake.jpg";
-    };
-    image.src = slide.product.image;
-    dotButtons.forEach((dot, dotIndex) => dot.setAttribute("aria-current", String(dotIndex === activeIndex)));
-  };
-
-  const paint = (index, direction = 1, instant = false) => {
-    const nextIdx = (index + resolvedSlides.length) % resolvedSlides.length;
-    if (!instant && isTransitioning) return;
-    activeIndex = nextIdx;
-    const slide = resolvedSlides[activeIndex];
-
-    if (instant || !hasGSAP) {
-      applySlideContent(slide);
-      if (hasGSAP) {
-        window.gsap.fromTo(
-          copyNodes,
-          { autoAlpha: 0, y: 22 },
-          { autoAlpha: 1, y: 0, duration: 0.7, stagger: 0.08, ease: "power3.out" }
-        );
-        window.gsap.fromTo(
-          image,
-          { autoAlpha: 0, scale: 1.08 },
-          { autoAlpha: 1, scale: 1.02, duration: 0.85, ease: "power2.out" }
-        );
-      }
-      return;
-    }
-
-    isTransitioning = true;
-    const gsap = window.gsap;
-    const tl = gsap.timeline({
-      onComplete: () => {
-        isTransitioning = false;
-      }
-    });
-
-    // Fase 1: Konten lama keluar dengan halus
-    tl.to(copyNodes, {
-      autoAlpha: 0,
-      x: -18 * direction,
-      duration: 0.28,
-      stagger: 0.03,
-      ease: "power2.in"
-    }, 0)
-      .to(image, {
-        autoAlpha: 0.2,
-        scale: 1.08,
-        x: -22 * direction,
-        duration: 0.32,
-        ease: "power2.in"
-      }, 0)
-      .to(caption, {
-        autoAlpha: 0,
-        y: 6,
-        duration: 0.2
-      }, 0)
-      // Ganti konten di tengah transisi
-      .add(() => {
-        applySlideContent(slide);
-      })
-      // Fase 2: Konten baru masuk mulus & elastis lembut
-      .fromTo(
-        copyNodes,
-        { autoAlpha: 0, x: 24 * direction },
-        { autoAlpha: 1, x: 0, duration: 0.52, stagger: 0.055, ease: "power3.out" }
-      )
-      .fromTo(
-        image,
-        { autoAlpha: 0.25, scale: 1.1, x: 24 * direction },
-        { autoAlpha: 1, scale: 1.02, x: 0, duration: 0.68, ease: "power3.out" },
-        "<0.04"
-      )
-      .fromTo(
-        caption,
-        { autoAlpha: 0, y: 8 },
-        { autoAlpha: 1, y: 0, duration: 0.4, ease: "power2.out" },
-        "<0.12"
-      );
-  };
-
-  const stop = () => {
-    if (timer) window.clearInterval(timer);
-    timer = null;
-    if (progressTween) progressTween.pause();
-  };
-
-  const start = () => {
-    stop();
-    if (document.hidden) return;
-    if (hasGSAP && progressFill) {
-      progressTween = window.gsap.fromTo(
-        progressFill,
-        { scaleX: 0 },
-        { scaleX: 1, duration: SLIDE_DURATION_SEC, ease: "none" }
-      );
-    }
-    timer = window.setInterval(() => {
-      paint(activeIndex + 1, 1, false);
-      if (hasGSAP && progressFill) {
-        progressTween = window.gsap.fromTo(
-          progressFill,
-          { scaleX: 0 },
-          { scaleX: 1, duration: SLIDE_DURATION_SEC, ease: "none" }
-        );
-      }
-    }, SLIDE_DURATION_SEC * 1000);
-  };
-
-  previous.addEventListener("click", () => {
-    paint(activeIndex - 1, -1, false);
-    start();
-  });
-  next.addEventListener("click", () => {
-    paint(activeIndex + 1, 1, false);
-    start();
-  });
-  dotButtons.forEach((dot) =>
-    dot.addEventListener("click", () => {
-      const targetIdx = Number(dot.dataset.showcaseDot);
-      if (targetIdx === activeIndex) return;
-      paint(targetIdx, targetIdx > activeIndex ? 1 : -1, false);
-      start();
-    })
-  );
-
-  // Dukungan swipe halus di mobile/tablet
-  let touchStartX = 0;
-  root.addEventListener("touchstart", (e) => {
-    touchStartX = e.changedTouches[0].screenX;
-  }, { passive: true });
-  root.addEventListener("touchend", (e) => {
-    const diff = e.changedTouches[0].screenX - touchStartX;
-    if (Math.abs(diff) > 45) {
-      paint(activeIndex + (diff < 0 ? 1 : -1), diff < 0 ? 1 : -1, false);
-      start();
-    }
-  }, { passive: true });
-
-  root.addEventListener("pointerenter", stop);
-  root.addEventListener("pointerleave", start);
-  document.addEventListener("visibilitychange", () => (document.hidden ? stop() : start()));
-
-  paint(0, 1, true);
-  start();
-}
-
-function initRunningMenuMarquee() {
-  const track = document.getElementById("rh-menu-marquee-track");
-  if (!track || typeof PRODUCTS === "undefined") return;
-
-  const highlightIds = [
-    "sweet-signature-strawberry",
-    "sweet-whole-small",
-    "sweet-whole-medium",
-    "sweet-whole-large",
-    "sweet-whole-xxl",
-    "sweet-two-tier-tirb",
-    "sweet-two-tier-tioc",
-    "sweet-roll-cake",
-    "sweet-mini-cake-7cm",
-    "sweet-gift-set-9",
-    "savory-dimsum-love",
-    "savory-salted-egg"
-  ];
-
-  const items = highlightIds
-    .map((id) => PRODUCTS.find((p) => p.id === id))
-    .filter(Boolean);
-
-  const doubled = [...items, ...items];
-
-  track.innerHTML = doubled
-    .map((p) => {
-      const hasGallery = Array.isArray(p.gallery) && p.gallery.length > 0;
-      const actionAttr = hasGallery
-        ? `onclick="openPreferenceGallery('${p.id}')"`
-        : `onclick="window.location.href='${p.collection === "sweet" ? "sweet-cakes.html" : "savory-cakes.html"}'"`;
-      const subTag = hasGallery ? `📷 ${p.gallery.length} Foto • ${formatRupiah(p.price)}` : `${p.size} • ${formatRupiah(p.price)}`;
-
-      return `
-        <button type="button" class="marquee-pill-card" ${actionAttr} title="Klik untuk melihat ${p.name}">
-          <img src="${p.image}" alt="${p.name}" loading="lazy" />
-          <span>
-            <span class="marquee-pill-title">${p.name}</span>
-            <span class="marquee-pill-meta">${subTag}</span>
-          </span>
-        </button>
-      `;
-    })
-    .join("");
-}
-
-/* =========================================================================
-   2. WORD-BY-WORD TITLE REVEAL (JUDUL MUNCUL PER KATA SAAT DI-SCROLL)
-   ========================================================================= */
-function splitElementIntoWords(el) {
-  if (!el || el.dataset.wordsSplitted === "true") return el.querySelectorAll(".rh-word");
-  const rawText = el.textContent.trim();
-  if (!rawText) return [];
-
-  el.setAttribute("aria-label", rawText);
-  const words = rawText.split(/\s+/);
-  el.innerHTML = words
-    .map(
-      (word) =>
-        `<span class="rh-word-wrap" aria-hidden="true"><span class="rh-word">${word}</span></span>`
-    )
-    .join(" ");
-  el.dataset.wordsSplitted = "true";
-  return el.querySelectorAll(".rh-word");
-}
-
-function initWordByWordReveal() {
-  if (!hasGSAP) return;
-  const gsap = window.gsap;
-
-  const targets = document.querySelectorAll("[data-word-reveal], .section-title, .hero-title");
-  targets.forEach((heading) => {
-    // Hindari memecah judul di dalam modal tersembunyi
-    if (heading.closest(".rh-modal") || heading.closest(".pref-modal")) return;
-    const wordEls = splitElementIntoWords(heading);
-    if (!wordEls.length) return;
-
-    gsap.fromTo(
-      wordEls,
-      {
-        yPercent: 115,
-        autoAlpha: 0,
-        rotateZ: 1.6
-      },
-      {
-        yPercent: 0,
-        autoAlpha: 1,
-        rotateZ: 0,
-        duration: 0.72,
-        stagger: 0.055,
-        ease: "power3.out",
-        scrollTrigger: {
-          trigger: heading,
-          start: "top 88%",
-          once: true
-        }
-      }
-    );
-  });
-}
-
-/* =========================================================================
-   3. PARALLAX SCROLLING (AMBIENT ORBS, HERO IMAGE & GAMBAR KATALOG)
-   ========================================================================= */
-function initCardImageParallax(scope = document) {
-  if (!hasGSAP) return;
-  const gsap = window.gsap;
-
-  scope.querySelectorAll(".product-img-wrap img").forEach((img) => {
-    if (img.dataset.parallaxBound === "true") return;
-    img.dataset.parallaxBound = "true";
-
-    gsap.fromTo(
-      img,
-      { scale: 1.1, yPercent: -5 },
-      {
-        scale: 1.1,
-        yPercent: 5,
-        ease: "none",
-        scrollTrigger: {
-          trigger: img.closest(".product-card") || img,
-          start: "top bottom",
-          end: "bottom top",
-          scrub: 0.6
-        }
-      }
-    );
-  });
-}
-
-function initParallaxEffects() {
-  if (!hasGSAP) return;
-  const gsap = window.gsap;
-
-  // Parallax ambient orbs
-  document.querySelectorAll("[data-parallax-speed]").forEach((orb) => {
-    const speed = parseFloat(orb.dataset.parallaxSpeed || "0.15");
-    gsap.to(orb, {
-      y: () => speed * 420,
-      ease: "none",
-      scrollTrigger: {
-        trigger: "body",
-        start: "top top",
-        end: "bottom bottom",
-        scrub: 1.1
-      }
-    });
-  });
-
-  // Parallax pada frame foto Hero Slider
-  const heroMedia = document.querySelector("[data-parallax-media]");
-  if (heroMedia) {
-    gsap.fromTo(
-      heroMedia,
-      { y: 0 },
-      {
-        y: -24,
-        ease: "none",
-        scrollTrigger: {
-          trigger: ".home-hero-slider-section",
-          start: "top top",
-          end: "bottom top",
-          scrub: 0.8
-        }
-      }
-    );
-  }
-
-  initCardImageParallax(document);
-}
-
-/* =========================================================================
-   4. STACKING CARDS (KARTU BERTUMPUK HALUS SAAT DI-SCROLL)
-   ========================================================================= */
-function initStackingCards() {
-  if (!hasGSAP) return;
-  const gsap = window.gsap;
-  const ScrollTrigger = window.ScrollTrigger;
-
-  const cards = Array.from(document.querySelectorAll(".stack-card"));
-  if (!cards.length) return;
-
-  cards.forEach((card, index) => {
-    // Animasi masuk lembut saat kartu pertama kali muncul
-    gsap.fromTo(
-      card,
-      { autoAlpha: 0, y: 40 },
-      {
-        autoAlpha: 1,
-        y: 0,
-        duration: 0.7,
-        ease: "power3.out",
-        scrollTrigger: {
-          trigger: card,
-          start: "top 90%",
-          once: true
-        }
-      }
-    );
-
-    // Efek menumpuk (scale down & sedikit meredup) saat kartu berikutnya naik menutupi
-    const nextCard = cards[index + 1];
-    if (nextCard) {
-      gsap.to(card, {
-        scale: 0.94 - (cards.length - 1 - index) * 0.01,
-        y: -8,
-        filter: "brightness(0.96)",
-        ease: "none",
-        scrollTrigger: {
-          trigger: nextCard,
-          start: "top 84%",
-          end: "top 22%",
-          scrub: true
-        }
-      });
-    }
-  });
-}
-
-/* =========================================================================
-   5. MOTION MICRO-INTERACTIONS (TOMBOL MAGNETIK LEMBUT)
-   ========================================================================= */
-function initMotionInteractions() {
-  if (!hasGSAP) return;
-  const gsap = window.gsap;
-
-  document.querySelectorAll(".magnetic-btn").forEach((btn) => {
-    if (btn.dataset.magneticBound === "true") return;
-    btn.dataset.magneticBound = "true";
-
-    btn.addEventListener("pointermove", (e) => {
-      const rect = btn.getBoundingClientRect();
-      const relX = e.clientX - rect.left - rect.width / 2;
-      const relY = e.clientY - rect.top - rect.height / 2;
-      gsap.to(btn, {
-        x: relX * 0.16,
-        y: relY * 0.22,
-        duration: 0.28,
-        ease: "power2.out"
-      });
-    });
-
-    btn.addEventListener("pointerleave", () => {
-      gsap.to(btn, {
-        x: 0,
-        y: 0,
-        duration: 0.45,
-        ease: "elastic.out(1, 0.5)"
-      });
-    });
-  });
-}
-
-/* =========================================================================
-   WELCOME POPUP MODAL
-   ========================================================================= */
-function initWelcomePopup() {
-  const modal = document.getElementById("rh-welcome-modal");
-  if (!modal) return;
-  const panel = modal.querySelector(".rh-modal-panel");
-  const closeControls = modal.querySelectorAll("[data-modal-close]");
-  const firstAction = modal.querySelector(".rh-modal-actions a, .rh-modal-actions button");
-  if (!panel) return;
-
-  let alreadyShown = false;
-  try {
-    alreadyShown = sessionStorage.getItem("rh_welcome_seen") === "1";
-  } catch (error) {
-    // Abaikan jika file dibuka langsung
-  }
-  if (alreadyShown) return;
-
-  let opened = false;
-  const close = () => {
-    if (!opened) return;
-    opened = false;
-    modal.hidden = true;
-    document.body.classList.remove("rh-modal-open");
-  };
-  const open = () => {
-    if (opened) return;
-    opened = true;
-    modal.hidden = false;
-    document.body.classList.add("rh-modal-open");
-    try {
-      sessionStorage.setItem("rh_welcome_seen", "1");
-    } catch (error) {
-      // Abaikan
-    }
-    window.setTimeout(() => (firstAction || panel).focus(), 40);
-  };
-
-  closeControls.forEach((control) => control.addEventListener("click", close));
-  modal.querySelectorAll(".rh-modal-actions a, .rh-modal-actions button").forEach((action) => action.addEventListener("click", close));
-  document.addEventListener("keydown", (event) => {
-    if (opened && event.key === "Escape") close();
-  });
-
-  window.setTimeout(open, 9000);
-}
-
-/* =========================================================================
-   SCROLL REVEAL & KATALOG PRODUK BAWAH (GSAP SCROLLTRIGGER BATCH + FALLBACK)
+   SCROLL REVEAL OBSERVER (DIPERTAHANKAN: MUNCUL LEMBUT DARI BAWAH KE ATAS)
    ========================================================================= */
 let revealObserver = null;
 
 function observeRevealElements(root = document) {
-  const targets = Array.from(root.querySelectorAll(".motion-card:not(.revealed), .scroll-reveal:not(.revealed)"));
-  if (!targets.length) return;
-
-  if (hasGSAP) {
-    const gsap = window.gsap;
-    const ScrollTrigger = window.ScrollTrigger;
-
-    targets.forEach((el) => el.classList.add("revealed"));
-    gsap.set(targets, { autoAlpha: 0, y: 42, scale: 0.96 });
-
-    ScrollTrigger.batch(targets, {
-      start: "top 89%",
-      once: true,
-      onEnter: (batch) => {
-        gsap.to(batch, {
-          autoAlpha: 1,
-          y: 0,
-          scale: 1,
-          duration: 0.72,
-          stagger: 0.09,
-          ease: "power3.out",
-          overwrite: true,
-          clearProps: "transform"
-        });
-      }
-    });
-
-    initMotionInteractions();
-    return;
-  }
-
-  // Fallback jika browser memblokir CDN GSAP atau di halaman non-GSAP
+  const targets = root.querySelectorAll(".motion-card:not(.revealed), .scroll-reveal:not(.revealed)");
   targets.forEach((el, idx) => {
-    el.style.transitionDelay = `${Math.min((idx % 4) * 70, 210)}ms`;
+    el.style.transitionDelay = `${Math.min((idx % 4) * 65, 195)}ms`;
     if (revealObserver) {
       revealObserver.observe(el);
     } else {
@@ -959,7 +485,7 @@ function observeRevealElements(root = document) {
 }
 
 function initAnimations() {
-  if (!hasGSAP && "IntersectionObserver" in window) {
+  if ("IntersectionObserver" in window) {
     revealObserver = new IntersectionObserver(
       (entries, observer) => {
         entries.forEach((entry) => {
@@ -969,51 +495,184 @@ function initAnimations() {
           }
         });
       },
-      { threshold: 0.1, rootMargin: "0px 0px -24px 0px" }
+      { threshold: 0.08, rootMargin: "0px 0px -20px 0px" }
     );
   }
   observeRevealElements(document);
-
-  if (hasGSAP) {
-    initWordByWordReveal();
-    initParallaxEffects();
-    initStackingCards();
-    initMotionInteractions();
-    window.ScrollTrigger.refresh();
-  }
 }
 
 /* =========================================================================
-   INISIALISASI TIAP HALAMAN
+   HALAMAN ARTIKEL & MODAL BACA ARTIKEL PENUH
    ========================================================================= */
-function initPageGridsAndForms() {
-  // 1. Home Featured Grid
-  if (document.getElementById("home-featured-grid")) {
-    const featuredIds = [
-      "sweet-signature-strawberry",
-      "sweet-whole-medium",
-      "sweet-two-tier-tirb",
-      "sweet-roll-cake",
-      "sweet-gift-set-9",
-      "savory-dimsum-love"
-    ];
-    renderProductsGrid("home-featured-grid", (p) => featuredIds.includes(p.id));
+function openArticleModal(articleId) {
+  if (typeof ARTICLES_DATA === "undefined") return;
+  const article = ARTICLES_DATA.find((a) => a.id === articleId);
+  if (!article) return;
+
+  let modal = document.getElementById("rh-article-modal");
+  if (!modal) {
+    modal = document.createElement("div");
+    modal.id = "rh-article-modal";
+    modal.className = "pref-modal";
+    modal.hidden = true;
+    modal.innerHTML = `
+      <div class="pref-modal-backdrop" data-article-close></div>
+      <article class="pref-modal-panel" style="max-width: 740px;" role="dialog" aria-modal="true" aria-labelledby="art-modal-title">
+        <button type="button" class="pref-modal-close" data-article-close aria-label="Tutup artikel">×</button>
+        <span class="eyebrow" id="art-modal-meta"></span>
+        <h2 id="art-modal-title" style="font-size: clamp(1.45rem, 3vw, 2rem); margin-bottom: 14px; line-height: 1.25;"></h2>
+        <div style="border-radius: 18px; overflow: hidden; aspect-ratio: 16 / 9; margin-bottom: 18px; background: var(--bg-blush);">
+          <img id="art-modal-image" src="" alt="" style="width: 100%; height: 100%; object-fit: cover;" />
+        </div>
+        <div id="art-modal-body" style="display: grid; gap: 14px; font-size: 0.94rem; color: var(--text-espresso); line-height: 1.75;"></div>
+        <div id="art-modal-tip" class="product-note" style="margin-top: 18px;"></div>
+        <div style="margin-top: 20px; display: flex; flex-wrap: wrap; gap: 10px;">
+          <a id="art-modal-cta" href="collection.html" class="btn btn-primary btn-sm">Lihat Koleksi</a>
+          <button type="button" class="btn btn-secondary btn-sm" data-article-close>Tutup Artikel</button>
+        </div>
+      </article>
+    `;
+    document.body.appendChild(modal);
+    modal.querySelectorAll("[data-article-close]").forEach((el) => {
+      el.addEventListener("click", () => {
+        modal.hidden = true;
+        document.body.classList.remove("rh-modal-open");
+      });
+    });
+    document.addEventListener("keydown", (e) => {
+      if (!modal.hidden && e.key === "Escape") {
+        modal.hidden = true;
+        document.body.classList.remove("rh-modal-open");
+      }
+    });
   }
 
-  // 2. Sweet Cakes Page
-  if (document.getElementById("sweet-cakes-grid")) {
-    renderProductsGrid("sweet-cakes-grid", (p) => p.collection === "sweet");
+  document.getElementById("art-modal-meta").textContent = `${article.category} • ${article.readTime}`;
+  document.getElementById("art-modal-title").textContent = article.title;
+  const img = document.getElementById("art-modal-image");
+  img.src = article.image;
+  img.alt = article.title;
+  document.getElementById("art-modal-body").innerHTML = article.paragraphs
+    .map((p) => `<p>${escapeHTML(p)}</p>`)
+    .join("");
+  document.getElementById("art-modal-tip").innerHTML = `<strong>💡 Tips Romance House:</strong> ${escapeHTML(article.tip)}`;
+  const cta = document.getElementById("art-modal-cta");
+  cta.href = article.ctaLink || "collection.html";
+  cta.textContent = article.ctaLabel || "Lihat Koleksi";
+
+  modal.hidden = false;
+  document.body.classList.add("rh-modal-open");
+}
+
+function initArticlesPage() {
+  const grid = document.getElementById("articles-grid");
+  if (!grid || typeof ARTICLES_DATA === "undefined") return;
+
+  const renderArticles = (cat = "all") => {
+    const items = cat === "all" ? ARTICLES_DATA : ARTICLES_DATA.filter((a) => a.category === cat);
+    grid.innerHTML = items
+      .map(
+        (art) => `
+        <article class="article-card motion-card">
+          <div class="article-img-wrap" onclick="openArticleModal('${art.id}')">
+            <img src="${art.image}" alt="${escapeHTML(art.title)}" loading="lazy" />
+            <span class="article-cat-pill">${escapeHTML(art.category)}</span>
+          </div>
+          <div class="article-body">
+            <div class="article-meta-line">${escapeHTML(art.readTime)} • ${escapeHTML(art.date)}</div>
+            <h3 class="article-title">${escapeHTML(art.title)}</h3>
+            <p class="article-excerpt">${escapeHTML(art.excerpt)}</p>
+            <div style="margin-top: auto; padding-top: 10px;">
+              <button type="button" class="btn btn-soft-pink btn-sm" onclick="openArticleModal('${art.id}')">
+                Baca Selengkapnya →
+              </button>
+            </div>
+          </div>
+        </article>
+      `
+      )
+      .join("");
+    observeRevealElements(grid);
+  };
+
+  renderArticles("all");
+
+  document.querySelectorAll("[data-article-filter]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-article-filter]").forEach((b) => {
+        b.classList.remove("btn-primary");
+        b.classList.add("btn-secondary");
+      });
+      btn.classList.remove("btn-secondary");
+      btn.classList.add("btn-primary");
+      renderArticles(btn.dataset.articleFilter);
+    });
+  });
+}
+
+/* =========================================================================
+   KATALOG + PENCARIAN INSTAN (SEARCH BAR) + CONTACT PAGE WEB CONSULT
+   ========================================================================= */
+function bindCatalogWithSearch({ gridId, baseFilterFn, enableCategoryButtons = false }) {
+  const grid = document.getElementById(gridId);
+  if (!grid) return;
+
+  let activeCategory = "all";
+  let searchQuery = "";
+
+  const searchInput = document.getElementById("catalog-search-input");
+  const clearBtn = document.getElementById("catalog-search-clear");
+  const countLabel = document.getElementById("catalog-result-count");
+
+  const applyFilter = () => {
+    let list = typeof baseFilterFn === "function" ? PRODUCTS.filter(baseFilterFn) : [...PRODUCTS];
+
+    if (enableCategoryButtons && activeCategory !== "all") {
+      if (activeCategory === "sweet") list = list.filter((p) => p.collection === "sweet");
+      else if (activeCategory === "savory") list = list.filter((p) => p.collection === "savory");
+      else if (activeCategory === "gift-mini") list = list.filter((p) => p.isMiniCake || p.isGiftSet);
+      else if (activeCategory === "addon") list = list.filter((p) => p.id.startsWith("sweet-addon-"));
+    }
+
+    if (searchQuery) {
+      const q = searchQuery.toLowerCase();
+      list = list.filter(
+        (p) =>
+          p.name.toLowerCase().includes(q) ||
+          (p.description || "").toLowerCase().includes(q) ||
+          (p.size || "").toLowerCase().includes(q) ||
+          (p.portions || "").toLowerCase().includes(q) ||
+          (p.category || "").toLowerCase().includes(q)
+      );
+    }
+
+    if (countLabel) {
+      countLabel.textContent = `Menampilkan ${list.length} menu`;
+    }
+    if (clearBtn) {
+      clearBtn.hidden = !searchQuery;
+    }
+
+    renderProductsList(grid, list);
+  };
+
+  if (searchInput) {
+    searchInput.addEventListener("input", () => {
+      searchQuery = searchInput.value.trim();
+      applyFilter();
+    });
   }
 
-  // 3. Savory Cakes Page
-  if (document.getElementById("savory-cakes-grid")) {
-    renderProductsGrid("savory-cakes-grid", (p) => p.collection === "savory");
+  if (clearBtn && searchInput) {
+    clearBtn.addEventListener("click", () => {
+      searchInput.value = "";
+      searchQuery = "";
+      applyFilter();
+      searchInput.focus();
+    });
   }
 
-  // 4. All Collection Page + Filter Buttons
-  if (document.getElementById("all-collection-grid")) {
-    renderProductsGrid("all-collection-grid");
-
+  if (enableCategoryButtons) {
     document.querySelectorAll(".filter-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         document.querySelectorAll(".filter-btn").forEach((b) => {
@@ -1022,68 +681,254 @@ function initPageGridsAndForms() {
         });
         btn.classList.remove("btn-secondary");
         btn.classList.add("btn-primary");
-
-        const type = btn.dataset.filter;
-        if (type === "sweet") {
-          renderProductsGrid("all-collection-grid", (p) => p.collection === "sweet");
-        } else if (type === "savory") {
-          renderProductsGrid("all-collection-grid", (p) => p.collection === "savory");
-        } else if (type === "gift-mini") {
-          renderProductsGrid("all-collection-grid", (p) => p.isMiniCake || p.isGiftSet);
-        } else if (type === "addon") {
-          renderProductsGrid("all-collection-grid", (p) => p.id.startsWith("sweet-addon-"));
-        } else {
-          renderProductsGrid("all-collection-grid");
-        }
+        activeCategory = btn.dataset.filter || "all";
+        applyFilter();
       });
     });
   }
 
-  // 5. Contact Consultation Page Form
-  const contactForm = document.getElementById("contact-consult-form");
-  const directWaBtn = document.getElementById("direct-wa-consult-btn");
-  if (contactForm || directWaBtn) {
-    const composeConsultMessage = () => {
-      const name = document.getElementById("contact-name")?.value.trim() || "";
-      const topic = document.getElementById("contact-topic")?.value || "";
-      const eventDate = document.getElementById("contact-event-date")?.value || "";
-      const message = document.getElementById("contact-message")?.value.trim() || "";
+  applyFilter();
+}
 
-      if (!name && !message && !eventDate) {
-        return topic
-          ? `Hai tim ${ROMANCE_WA_CONFIG.storeName} 🌸 Aku ingin *konsultasi desain custom* soal *${topic}* sebelum checkout di website (PO minimal H-${ROMANCE_WA_CONFIG.minimalHariPO}). Boleh minta sarannya ya kak? ✨`
-          : `Hai tim ${ROMANCE_WA_CONFIG.storeName} 🌸 Aku ingin *konsultasi desain custom* sebelum memilih & checkout kue di website. Cerita momen spesialku mulai dari sini ya ✨`;
+function initContactPage() {
+  const contactForm = document.getElementById("contact-web-consult-form");
+  if (!contactForm) return;
+
+  // Set min date H-3
+  const minISO = formatDateISO(getMinOrderDateObj());
+  const dateInput = document.getElementById("contact-event-date");
+  if (dateInput) {
+    dateInput.min = minISO;
+    if (!dateInput.value || dateInput.value < minISO) dateInput.value = minISO;
+  }
+
+  // Render topping options
+  const topBox = document.getElementById("contact-toppings-list");
+  if (topBox && typeof CONSULT_TOPPING_OPTIONS !== "undefined") {
+    topBox.innerHTML = CONSULT_TOPPING_OPTIONS.map(
+      (opt, idx) => `
+      <label class="option-pill-check">
+        <input type="checkbox" name="contact-topping" value="${escapeHTML(opt)}" id="ct-top-${idx}" />
+        <span>${escapeHTML(opt)}</span>
+      </label>
+    `
+    ).join("");
+  }
+
+  // Toggle cream "Lainnya"
+  const creamSel = document.getElementById("contact-cream");
+  const creamOtherWrap = document.getElementById("contact-cream-other-wrap");
+  if (creamSel && creamOtherWrap) {
+    const sync = () => {
+      creamOtherWrap.style.display = creamSel.value === "Lainnya" ? "block" : "none";
+    };
+    creamSel.addEventListener("change", sync);
+    sync();
+  }
+
+  // Preview upload foto referensi
+  const fileEl = document.getElementById("contact-design-file");
+  const prevWrap = document.getElementById("contact-design-preview-wrap");
+  const prevImg = document.getElementById("contact-design-preview");
+  const prevName = document.getElementById("contact-design-filename");
+  if (fileEl && prevWrap && prevImg) {
+    fileEl.addEventListener("change", () => {
+      const f = fileEl.files && fileEl.files[0];
+      if (!f) {
+        contactPhotoDataUrl = "";
+        contactPhotoName = "";
+        prevWrap.style.display = "none";
+        return;
       }
+      contactPhotoName = f.name;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        contactPhotoDataUrl = String(ev.target.result || "");
+        prevImg.src = contactPhotoDataUrl;
+        if (prevName) prevName.textContent = f.name;
+        prevWrap.style.display = "block";
+      };
+      reader.readAsDataURL(f);
+    });
+  }
 
-      return `Halo tim ${ROMANCE_WA_CONFIG.storeName} 🌸 Aku${name ? ` *${name}*` : ""} ingin *konsultasi desain custom* sebelum checkout di website:
-• Kategori/Topik: *${topic}*${eventDate ? `\n• Rencana Tanggal Acara (Min. H-${ROMANCE_WA_CONFIG.minimalHariPO}): *${formatDateReadableIndo(eventDate)}*` : ""}${message ? `\n• Detail Konsep/Referensi: "${message}"` : ""}
+  const resultBox = document.getElementById("contact-consult-result");
 
-Mohon arahan desain, estimasi harga, & slot PO-nya ya kak! ✨`;
+  contactForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const name = document.getElementById("contact-name").value.trim();
+    const phone = document.getElementById("contact-phone").value.trim();
+    const topic = document.getElementById("contact-topic").value;
+    const eventDate = document.getElementById("contact-event-date").value;
+    const sponge = document.getElementById("contact-sponge").value;
+    const creamBase = document.getElementById("contact-cream").value;
+    const creamOther = document.getElementById("contact-cream-other")?.value.trim() || "";
+    const writingText = document.getElementById("contact-writing-text").value.trim();
+    const writingPlacement = document.querySelector('input[name="contact-writing-placement"]:checked')?.value || "";
+    const message = document.getElementById("contact-message").value.trim();
+    const toppings = Array.from(document.querySelectorAll('input[name="contact-topping"]:checked')).map((el) => el.value);
+
+    if (!name || !phone || !eventDate) {
+      alert("Mohon lengkapi Nama, Nomor WhatsApp, dan Rencana Tanggal Acara.");
+      return;
+    }
+
+    const currentMinISO = formatDateISO(getMinOrderDateObj());
+    if (eventDate < currentMinISO) {
+      alert(`Pre-Order minimal H-${ROMANCE_WA_CONFIG.minimalHariPO} (paling cepat ${formatDateReadableIndo(currentMinISO)}).`);
+      return;
+    }
+
+    if (creamBase === "Lainnya" && !creamOther) {
+      alert("Mohon tuliskan varian krim yang diinginkan pada kolom Krim Lainnya.");
+      return;
+    }
+
+    if (!writingText || !writingPlacement) {
+      alert("Tulisan Ucapan dan 3 Opsi Penempatan Tulisan wajib diisi.");
+      return;
+    }
+
+    const creamFinal = creamBase === "Lainnya" ? `Lainnya (${creamOther})` : creamBase;
+    const ticketNo = generateOrderCode("DES");
+    const { tanggal, jam } = formatDateTimeIndo(new Date());
+
+    latestContactTicket = {
+      ticketNo,
+      tanggal,
+      jam,
+      name,
+      phone,
+      topic,
+      eventDate,
+      sponge,
+      cream: creamFinal,
+      toppings,
+      writingText,
+      writingPlacement,
+      message,
+      photoName: contactPhotoName
     };
 
-    if (contactForm) {
-      contactForm.addEventListener("submit", (e) => {
-        e.preventDefault();
-        window.open(getWhatsAppUrl(composeConsultMessage()), "_blank", "noopener,noreferrer");
-      });
-    }
+    const waText = `Halo *${ROMANCE_WA_CONFIG.storeName}* 🌸
+Aku mengirim Form Konsultasi Desain di Website (*${ticketNo}*):
 
-    if (directWaBtn) {
-      directWaBtn.addEventListener("click", () => {
-        window.open(getWhatsAppUrl(composeConsultMessage()), "_blank", "noopener,noreferrer");
-      });
-    }
+👤 *Nama:* ${name} (${phone})
+📌 *Topik:* ${topic}
+🎉 *Rencana Tanggal:* ${formatDateReadableIndo(eventDate)}
+🍰 *Sponge & Krim:* ${sponge} • ${creamFinal}
+✨ *Tambahan Topping/Lilin:* ${toppings.length ? toppings.join(", ") : "-"}
+✍️ *Tulisan Ucapan:* "${writingText}" (${writingPlacement})
+📝 *Cerita / Referensi Desain:* ${message || "-"}${contactPhotoName ? `\n📷 *Foto Referensi:* ${contactPhotoName}` : ""}`;
+
+    const waUrl = getWhatsAppUrl(waText);
+
+    const plainText = [
+      "==========================================",
+      "  FORM KONSULTASI DESAIN — ROMANCE HOUSE",
+      "==========================================",
+      `No. Tiket    : ${ticketNo}`,
+      `Waktu        : ${tanggal}, ${jam}`,
+      `Nama / WA    : ${name} (${phone})`,
+      `Topik        : ${topic}`,
+      `Rencana Tgl  : ${formatDateReadableIndo(eventDate)}`,
+      `Sponge Cake  : ${sponge}`,
+      `Pilihan Krim : ${creamFinal}`,
+      `Topping/Add  : ${toppings.length ? toppings.join(", ") : "-"}`,
+      `Ucapan       : "${writingText}"`,
+      `Penempatan   : ${writingPlacement}`,
+      `Foto Ref.    : ${contactPhotoName || "Tidak diunggah"}`,
+      `Cerita/Detail: ${message || "-"}`,
+      "=========================================="
+    ].join("\n");
+
+    window.__latestContactPlain = plainText;
+
+    resultBox.style.display = "block";
+    resultBox.innerHTML = `
+      <div id="printable-invoice" class="invoice-card" style="margin-top: 20px;">
+        <div class="invoice-header">
+          <div>
+            <div style="font-family: 'Playfair Display', Georgia, serif; font-size: 1.2rem; font-weight: 700;">Ringkasan Konsultasi Desain Web</div>
+            <div style="font-size: 0.78rem; color: #1c7c48; font-weight: 600;">✓ Form konsultasi kamu berhasil terekam di web</div>
+          </div>
+          <div style="text-align: right;">
+            <div style="font-size: 0.72rem; font-weight: 700; color: var(--accent-pink-dark);">NO. TIKET</div>
+            <div style="font-size: 0.88rem; font-weight: 700;">${ticketNo}</div>
+          </div>
+        </div>
+        <div style="display: grid; gap: 6px; font-size: 0.86rem;">
+          <div><strong>Pemesan:</strong> ${escapeHTML(name)} (${escapeHTML(phone)})</div>
+          <div><strong>Topik Konsultasi:</strong> ${escapeHTML(topic)}</div>
+          <div><strong>Rencana Tanggal:</strong> ${formatDateReadableIndo(eventDate)}</div>
+          <div><strong>Sponge Cake &amp; Krim:</strong> ${escapeHTML(sponge)} • ${escapeHTML(creamFinal)}</div>
+          <div><strong>Tambahan Topping/Lilin:</strong> ${toppings.length ? escapeHTML(toppings.join(", ")) : "Tidak ada"}</div>
+          <div><strong>Tulisan Ucapan:</strong> “${escapeHTML(writingText)}” — <em>${escapeHTML(writingPlacement)}</em></div>
+          <div><strong>Cerita / Referensi Desain:</strong> ${escapeHTML(message || "-")}</div>
+        </div>
+        ${
+          contactPhotoDataUrl
+            ? `<div style="margin-top: 12px;"><div style="font-size:0.8rem;font-weight:700;margin-bottom:6px;">Pratinjau Foto Referensi (${escapeHTML(contactPhotoName)}):</div><img src="${contactPhotoDataUrl}" alt="Referensi desain" style="max-height: 220px; border-radius: 14px; border: 1px solid var(--border-soft);" /></div>`
+            : ""
+        }
+        <div class="no-print" style="margin-top: 16px; display: flex; flex-wrap: wrap; gap: 8px;">
+          <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">Cetak / Simpan PDF</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="downloadTextFile('Konsultasi-${ticketNo}.txt', window.__latestContactPlain)">Unduh Ringkasan (.TXT)</button>
+          <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-wa btn-sm">💬 Teruskan ke WhatsApp Admin (Opsional)</a>
+        </div>
+      </div>
+    `;
+    resultBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    showAddedToast(`Konsultasi desain ${ticketNo} berhasil disimpan!`);
+  });
+}
+
+function initPageGridsAndForms() {
+  // 1. Home Featured Grid
+  const homeFeatured = document.getElementById("home-featured-grid");
+  if (homeFeatured) {
+    const featuredIds = [
+      "sweet-signature-strawberry",
+      "sweet-whole-medium",
+      "sweet-two-tier-tirb",
+      "sweet-roll-cake",
+      "sweet-gift-set-9",
+      "savory-dimsum-love"
+    ];
+    renderProductsList(homeFeatured, PRODUCTS.filter((p) => featuredIds.includes(p.id)));
   }
+
+  // 2. Sweet Cakes Page + Search
+  bindCatalogWithSearch({
+    gridId: "sweet-cakes-grid",
+    baseFilterFn: (p) => p.collection === "sweet"
+  });
+
+  // 3. Savory Cakes Page + Search
+  bindCatalogWithSearch({
+    gridId: "savory-cakes-grid",
+    baseFilterFn: (p) => p.collection === "savory"
+  });
+
+  // 4. All Collection Page + Search + Category Filter Buttons
+  bindCatalogWithSearch({
+    gridId: "all-collection-grid",
+    baseFilterFn: null,
+    enableCategoryButtons: true
+  });
+
+  // 5. Article Page
+  initArticlesPage();
+
+  // 6. Contact Page
+  initContactPage();
 }
 
 document.addEventListener("DOMContentLoaded", () => {
   updateCartBadges();
   initPoAnnouncement();
-  initMobileNav();
+  initMobileAndDropdownNav();
   initScrollEffects();
-  initHomeShowcase();
-  initRunningMenuMarquee();
-  initWelcomePopup();
   initPageGridsAndForms();
   initCartCheckoutPage();
   initAnimations();
