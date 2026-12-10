@@ -458,12 +458,8 @@ function initScrollEffects() {
 }
 
 function initPoAnnouncement() {
-  const minDateFormatted = formatDateReadableIndo(formatDateISO(getMinOrderDateObj()));
   document.querySelectorAll("[data-po-days]").forEach((el) => {
     el.textContent = `H-${ROMANCE_WA_CONFIG.minimalHariPO}`;
-  });
-  document.querySelectorAll("[data-po-earliest]").forEach((el) => {
-    el.textContent = minDateFormatted;
   });
 }
 
